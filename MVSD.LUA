@@ -1,16 +1,6 @@
 --[[
-    MVSD AIMBOT  v3.5  (mouse-following FOV)
+    MVSD AIMBOT  v3.4  (fixed skeleton)
     Aimbot + wallcheck + silent aim + ESP (box / tracer / skeleton)
-
-    Changelog v3.5:
-      - FOV circle now follows the mouse cursor on PC.
-      - On mobile (or when ForceMobileButtons is enabled) FOV stays
-        centred on the screen, same as before.
-      - Single source of truth for the FOV centre: getFovCenter() is
-        used both for drawing the circle and for picking a target,
-        so the visual circle and the detection radius no longer drift
-        apart when the cursor is off-centre.
-      - Changelog v3.4, v3.3 kept below for reference.
 
     Changelog v3.4:
       - Skeleton rewritten:
@@ -159,9 +149,6 @@ if CFG.ForceMobileButtons then
     IS_TOUCH = true
     UI_SCALE = 1.3
 end
--- Desktop mice follow the cursor; touch stays centred. ForceMobileButtons
--- flips IS_TOUCH to true, so this stays consistent with the mobile UI.
-local FOLLOW_MOUSE = not IS_TOUCH
 
 -- ============================================================
 -- STATE
@@ -314,19 +301,6 @@ local function fovRadius()
     local vp = Camera.ViewportSize
     local scale = vp.Y / 1080
     return CFG.FOV * math.clamp(scale, 0.5, 2.5)
-end
-
--- Where the FOV circle lives, in the same coordinate space used for target
--- detection and for the ScreenGui (IgnoreGuiInset = true). On PC the circle
--- tracks the mouse cursor; on mobile it stays at viewport centre.
-local function getFovCenter()
-    if FOLLOW_MOUSE then
-        return UserInputService:GetMouseLocation()
-    end
-    if cameraValid() then
-        return Camera.ViewportSize * 0.5
-    end
-    return Vector2.new(0, 0)
 end
 
 -- ============================================================
@@ -526,7 +500,7 @@ local function findTarget()
     local myChar = LP.Character
     if not myChar or not isAlive(myChar) then return nil end
     if not cameraValid() then return nil end
-    local center = getFovCenter()
+    local center = Camera.ViewportSize * 0.5
     local radius = fovRadius()
     local candidates = {}
 
@@ -752,10 +726,6 @@ local aimStep = guarded("aim", function()
     FovCircle.Visible = CFG.ShowFOV
     local r = fovRadius()
     FovCircle.Size = UDim2.fromOffset(r * 2, r * 2)
-    -- Circle and target selection share the same centre: mouse on PC,
-    -- viewport centre on mobile. Keeps the visual ring honest.
-    local center = getFovCenter()
-    FovCircle.Position = UDim2.fromOffset(center.X, center.Y)
 
     local target = findTarget()
     S.Target = target
